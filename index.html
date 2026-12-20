@@ -199,7 +199,7 @@ function bulletin(x,n){const [c,l]=PAL[S.model];const sc=S.scale;
  const cs=S.subjects.reduce((p,s)=>p+s.c,0);
  return `<div class="bul" style="--c:${c};--l:${l}">${wm()}
  <div class="bh"><div class="a"><b>${e(S.teacher)}</b><br>${e(S.contact)}</div>
- <div class="m">${S.logo?`<img src="${S.logo}">`:`<b style="font-size:15px;color:${c}">${e(S.school)}</b>`}<i>${e(S.motto)}</i></div>
+ <div class="m">${S.logo?`<img src="${S.logo}" style="max-height:48px">`:''}<b style="display:block;font-size:14px;color:${c}">${e(S.school)}</b><i>${e(S.motto)}</i></div>
  <div class="r"><b>RÉPUBLIQUE TOGOLAISE</b><br>Travail – Liberté – Patrie<br>Classe : <b>${e(S.cls)}</b> · Effectif : <b>${S.students.length}</b><br>${e(S.period)} · ${e(S.year)}</div></div>
  <div class="bt"><h3>BULLETIN DE NOTES</h3><b>N° d'ordre : ${n}</b></div>
  <div style="margin:3px 0">Nom de l'élève : <b>${e(x.st.n)}</b> &nbsp; Sexe : <b>${x.st.s}</b></div>
@@ -241,7 +241,7 @@ function bPage(p,x,n,L){const W=297,M=8,col=H(PAL[S.model][0]),lt=H(PAL[S.model]
  p.setDrawColor(...col);p.setLineWidth(.7);p.rect(M,M,W-2*M,fe+4-M);
  /* en-tête */
  tt(p,S.teacher,x0,M+8,{},11,1,col);tt(p,S.contact,x0,M+14,{},9,0);
- if(L){let h=18,w=h*L.r;if(w>45){w=45;h=w/L.r}p.addImage(L.d,'PNG',W/2-w/2,M+3,w,h);tt(p,S.motto,W/2,M+3+h+4,{align:'center'},8,'i')}
+ if(L){let h=13,w=h*L.r;if(w>40){w=40;h=w/L.r}p.addImage(L.d,'PNG',W/2-w/2,M+2,w,h);tt(p,S.school,W/2,M+2+h+4.5,{align:'center',maxWidth:130},11,1,col);tt(p,S.motto,W/2,M+2+h+9.5,{align:'center'},8,'i')}
  else{tt(p,S.school,W/2,M+11,{align:'center'},14,1,col);tt(p,S.motto,W/2,M+18,{align:'center'},8,'i')}
  tt(p,'RÉPUBLIQUE TOGOLAISE',x1,M+7,{align:'right'},9.5,1);tt(p,'Travail - Liberté - Patrie',x1,M+12,{align:'right'},8.5,0);
  tt(p,'Classe : '+S.cls+'  ·  Effectif : '+N,x1,M+17,{align:'right'},8.5,0);tt(p,S.period+'  ·  '+S.year,x1,M+22,{align:'right'},8.5,0);
