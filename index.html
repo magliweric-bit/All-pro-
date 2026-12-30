@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mon Prof – Bulletins scolaires</title>
+<title>SITE TEST – Mon Prof – Bulletins scolaires</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#f1f5f2;color:#1d2b24}
@@ -82,8 +82,20 @@ input:focus,select:focus,textarea:focus{outline:3px solid #2f7d5740;border-color
 #cb{display:flex;flex-wrap:wrap;gap:8px;max-width:956px;margin:14px auto 0;padding:12px;width:calc(100% - 24px);background:#fff;border-radius:18px;box-shadow:0 8px 30px #17472f14}
 #cb select{flex:1 1 100%;font-weight:700}#cb .btn{flex:1 1 140px}
 html.dark body{background:#0f1a14}html.dark #cb{background:#17261e}
-</style></head><body>
+</style><style>
+#tw{position:fixed;inset:0;z-index:999;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#tw span{transform:rotate(-35deg);font:900 17vw/1 Arial,sans-serif;white-space:nowrap;color:#c62828;opacity:.13}
+#tn{max-width:956px;width:calc(100% - 24px);margin:14px auto 38px;padding:14px 16px;box-sizing:border-box;background:#fff4d6;color:#3d2b00;border:2px solid #c62828;border-radius:16px;line-height:1.5}
+#tn strong{display:block;font-size:26px;color:#b71c1c}
+#tn a{display:inline-block;margin-top:8px;padding:10px 14px;border-radius:12px;background:#1f5a3d;color:#fff;font-weight:700;text-decoration:none}
+.bul>.ts{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;z-index:2}
+.ts span{transform:rotate(-25deg);font:900 130px Arial,sans-serif;white-space:nowrap;color:#c62828;opacity:.2}
+</style>
+</head><body>
 <header><button id="th" onclick="theme()" aria-label="Thème">🌙</button><h1>🎓 Mon Prof</h1><p>Créez vos bulletins de notes et le classement de votre classe en quelques minutes : renseignez les informations, saisissez les notes, puis téléchargez les PDF.</p></header>
+<div id="tw" aria-hidden="true"><span>SITE TEST</span></div>
+<div id="tn" role="note"><strong>SITE TEST</strong>Cette plateforme est pour l'instant une version d'essai, proposée aux établissements pour la découvrir. Pour obtenir le site complet, contactez-moi.<br><a href="https://wa.me/22893808038?text=Bonjour%2C%20je%20souhaite%20obtenir%20le%20site%20complet%20Mon%20Prof." target="_blank" rel="noopener">Me contacter sur WhatsApp : +228 93808038</a></div>
+
 <nav id="nav"></nav>
 <div id="cb"><select id="cl" aria-label="Classe active" onchange="swClass(+this.value)"></select>
 <button class="btn" onclick="newClass()">Nouvelle classe</button>
@@ -406,4 +418,18 @@ function importer(){keep();let nid=Math.max(...S.classes.map(c=>c.nid||1));const
 drawStu=function(){$('stl').innerHTML='<table class="l">'+S.students.map((s,i)=>`<tr><td>${i+1}</td><td>${e(s.n)}</td><td><select onchange="setSexe(${s.id},this.value)">${['','F','M'].map(v=>`<option value="${v}" ${s.s===v?'selected':''}>${v||'Sexe'}</option>`).join('')}</select></td><td style="text-align:right"><button class="btn x" onclick="delStu(${s.id})">✕</button></td></tr>`).join('')+'</table>'};
 function setSexe(id,v){S.students.find(s=>s.id===id).s=v;save()}
 drawStu();
-</script></body></html>
+</script><script>
+/* SITE TEST : aperçu et PDF */
+const stamp=h=>{const i=h.lastIndexOf('</div>');return h.slice(0,i)+'<div class="ts"><span>SITE TEST</span></div>'+h.slice(i)};
+const bulT=bulletin;bulletin=function(x,n){return stamp(bulT(x,n))};
+const rankT=rankPage;rankPage=function(){return stamp(rankT())};
+const finT=finish;finish=function(p,name){
+ for(let i=1;i<=p.getNumberOfPages();i++){p.setPage(i);const W=p.internal.pageSize.getWidth(),H0=p.internal.pageSize.getHeight();
+  p.saveGraphicsState();p.setGState(new p.GState({opacity:.2}));p.setFont('helvetica','bold');p.setTextColor(198,40,40);
+  p.setFontSize(W>250?110:90);const w=p.getTextWidth('SITE TEST'),a=35*Math.PI/180;
+  p.text('SITE TEST',W/2-Math.cos(a)*w/2,H0/2+Math.sin(a)*w/2,{angle:35});p.restoreGraphicsState();
+  p.setFont('helvetica','bold');p.setFontSize(9);p.setTextColor(198,40,40);p.text("SITE TEST - Document d'essai",W/2,H0-3,{align:'center'})}
+ return finT(p,name)};
+preview();
+</script>
+</body></html>
