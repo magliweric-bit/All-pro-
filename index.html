@@ -298,7 +298,7 @@ function rPages(p,R,L){const x0=12,cw=[16,72,14,26,28,30],cx=[];cw.reduce((a,w,i
   p.setFillColor(...lt);p.rect(x0,top,186,8,'F');wmk(p,210,297,L);p.setDrawColor(...col);p.setLineWidth(.7);p.rect(8,8,194,bot+(last?16:6)-8);
   if(first){if(L){let h=16,w=h*L.r;if(w>40){w=40;h=w/L.r}p.addImage(L.d,'PNG',105-w/2,11,w,h)}tt(p,S.school,105,L?31:20,{align:'center'},15,1,col);tt(p,'Classe : '+S.cls+'  ·  '+S.period+'  ·  '+S.year,105,L?37:27,{align:'center'},9,0);tt(p,'CLASSEMENT GÉNÉRAL',105,44,{align:'center'},15,1,col)}
   p.setDrawColor(30,30,30);p.setLineWidth(.25);
-  ['Rang','Nom et prénom','Sexe','Total des points','Moyenne / '+S.scale,'Appréciation'].forEach((s,j)=>{p.rect(cx[j],top,cw[j],8);tt(p,s,cx[j]+cw[j]/2,top+4,{align:'center'},8,1,col)});
+  ['Rang','Nom et prénom','Sexe',nP()?'Moy. période':'Total des points',(nP()?'Moy. annuelle / ':'Moyenne / ')+S.scale,'Appréciation'].forEach((s,j)=>{p.rect(cx[j],top,cw[j],8);tt(p,s,cx[j]+cw[j]/2,top+4,{align:'center'},8,1,col)});
   it.forEach((x,q)=>{const y=top+8+q*rh,b=x.rg!=null&&x.rg<=3,v=[rk(x.rg),x.st.n,x.st.s,fmt(x.tot),fmt(x.moy),appr(x.moy,S.scale)];cw.forEach((w,j)=>{p.rect(cx[j],y,w,rh);tt(p,v[j],j===1?cx[j]+2:cx[j]+w/2,y+rh/2,j===1?{maxWidth:w-3}:{align:'center'},9,b||j===4)})});
   if(last)mix(p,x0,bot+8,[['Chargé de classe : ',0],[S.teacher,1]],9);
   first=false;i+=cap}while(i<N)}
@@ -324,7 +324,7 @@ function dlRank(){build('r','Classement_'+nm(S.cls||'classe')+'.pdf')}
 document.querySelectorAll('section').forEach((s,i,all)=>{const d=document.createElement('div');d.className='pn';
  d.innerHTML=(i>0?`<button class="btn s" onclick="go(${i-1})">← Précédent</button>`:'<span></span>')+(i<all.length-1?`<button class="btn" onclick="go(${i+1})">Suivant →</button>`:'<span></span>');s.appendChild(d)});
 /* Plusieurs classes */
-const CK=['cls','teacher','subjects','students','notes','nid'];
+const CK=['prev','cls','teacher','subjects','students','notes','nid'];
 const snap=()=>Object.fromEntries(CK.map(k=>[k,S[k]]));
 if(!S.classes||!S.classes.length){S.classes=[snap()];S.ci=0}
 function keep(){S.classes[S.ci]=snap()}
@@ -333,10 +333,77 @@ function openClass(i){S.ci=i;Object.assign(S,S.classes[i]);save();location.reloa
 function swClass(i){keep();openClass(i)}
 function newClass(){const n=(prompt('Nom de la nouvelle classe (ex. : 5ème)')||'').trim();if(!n)return;keep();
  const copy=S.subjects.length&&confirm('Reprendre les mêmes matières et coefficients ?');
- S.classes.push({cls:n,teacher:S.teacher,subjects:copy?S.subjects.map(x=>({...x})):[],students:[],notes:{},nid:S.nid});openClass(S.classes.length-1)}
+ S.classes.push({cls:n,teacher:S.teacher,subjects:copy?S.subjects.map(x=>({...x})):[],students:[],notes:{},prev:{},nid:S.nid});openClass(S.classes.length-1)}
 function delClass(){if(S.classes.length<2){alert('Il doit rester au moins une classe.');return}if(!confirm('Supprimer la classe « '+(S.cls||'')+' », ses élèves et ses notes ?'))return;S.classes.splice(S.ci,1);openClass(0)}
 function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.students||!d.subjects)throw 0;if(!confirm('Remplacer le travail actuel par celui du fichier ?'))return;S=Object.assign(S,{classes:null,ci:0},d);save();location.reload()}catch(x){alert('Fichier de sauvegarde invalide.')}};r.readAsText(f)}
 ['cls'].forEach(k=>$(k).addEventListener('input',drawCl));
 $('nav').addEventListener('click',drawCl);
 drawStu();drawSub();go(0);drawCl();
+</script><script>
+/* Moyennes des périodes précédentes et moyenne annuelle */
+if(!S.prev)S.prev={};
+const nP=()=>S.period==='3e Trimestre'?2:S.period==='2e Semestre'?1:0;
+const pL=()=>S.period.includes('Semestre')?['1er semestre']:['1er trimestre','2e trimestre'];
+const compute0=compute;
+compute=function(){const a=compute0(),n=nP();a.forEach(x=>{const p=(S.prev||{})[x.st.id]||[];x.prev=pL().slice(0,n).map((l,i)=>num(p[i]));x.an=n&&x.moy!=null&&x.prev.every(v=>v!=null)?(x.prev.reduce((t,v)=>t+v,0)+x.moy)/(n+1):null});const r=ranks(a.map(x=>x.an));a.forEach((x,i)=>x.rgAn=r[i]);return a};
+const anTxt=x=>nP()?pL().map((l,i)=>'Moy. '+l+' : '+(fmt(x.prev[i])||'-')).join('   |   ')+'   |   Moyenne annuelle : '+(fmt(x.an)||'-')+'   |   Rang annuel : '+(rk(x.rgAn)||'-'):'';
+const bul0=bulletin;
+bulletin=function(x,n){const h=bul0(x,n);if(!nP())return h;const i=h.lastIndexOf('</div>');return h.slice(0,i)+'<div style="border:1px solid #222;margin-top:4px;padding:5px;font-weight:700;text-align:center">'+e(anTxt(x))+'</div>'+h.slice(i)};
+const bPage0=bPage;
+bPage=function(p,x,n,L){bPage0(p,x,n,L);if(nP())tt(p,anTxt(x),285,47,{align:'right'},8,1)};
+const rPages0=rPages;
+rPages=function(p,R,L){if(nP())R=R.map(x=>({...x,tot:x.moy,moy:x.an,rg:x.rgAn})).sort((a,b)=>(b.moy==null?-1:b.moy)-(a.moy==null?-1:a.moy));rPages0(p,R,L)};
+const box=document.createElement('div');box.id='pm';$('s3').insertBefore(box,$('s3').querySelector('.pn'));
+function drawPrev(){const n=nP();if(!n||!S.students.length){box.innerHTML='';return}
+ box.innerHTML='<h2 style="margin-top:22px">Moyennes précédentes</h2><p class="hint">Saisissez la moyenne générale de chaque élève. La moyenne annuelle est la moyenne simple des périodes.</p><div style="overflow-x:auto"><table class="l gr"><tr><th>Élève</th>'+pL().map(l=>'<th>'+l+'</th>').join('')+'<th>Annuelle</th></tr>'+S.students.map(st=>'<tr><td>'+e(st.n)+'</td>'+pL().map((l,i)=>`<td><input inputmode="decimal" data-p="${st.id}" data-i="${i}" value="${e(((S.prev[st.id]||[])[i])||'')}"></td>`).join('')+`<td class="mo" id="an${st.id}"></td></tr>`).join('')+'</table></div>';livePrev()}
+function livePrev(){compute().forEach(x=>{const c=$('an'+x.st.id);if(c)c.textContent=fmt(x.an)})}
+box.addEventListener('input',ev=>{const i=ev.target,id=i.dataset.p;if(!id)return;const v=num(i.value),bad=i.value.trim()!==''&&(v==null||v<0||v>S.scale);i.classList.toggle('bad',bad);(S.prev[id]=S.prev[id]||[])[i.dataset.i]=bad?'':i.value.trim();save();livePrev()});
+$('nt').addEventListener('input',livePrev);
+const go0=go;go=function(i){go0(i);if(i===4)drawPrev()};
+[...$('nav').children].forEach((b,i)=>b.onclick=()=>{go(i);drawCl()});
+$('period').addEventListener('input',drawPrev);
+</script><script>
+/* Lecture du classeur : une feuille = une classe */
+function lireClasses(wb){const out=[];
+ for(const name of wb.SheetNames){const R=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null});
+  const K=v=>String(v==null?'':v).toLowerCase().replace(/[^a-z0-9&\/]/g,'');
+  const h=R.findIndex(r=>r.some(v=>K(v)==='noms&prenoms'));if(h<1)continue;
+  const H=R[h].map(K),cn=H.indexOf('noms&prenoms'),n1=H.indexOf('1note',cn),n2=H.indexOf('2note',cn),cp=H.indexOf('compo/20',cn);
+  if(n1<0||n2<0||cp<0)continue;
+  let bad=[];const el=[];
+  for(const r of R.slice(h+1)){const n=String(r[cn]==null?'':r[cn]).replace(/\s+/g,' ').trim();if(!n)continue;
+   const notes=[n1,n2,cp].map(c=>{const v=r[c];if(v==null||String(v).trim()==='')return'';const x=Number(String(v).replace(',','.'));if(!(x>=0&&x<=20)){bad.push(n+' : « '+v+' »');return''}return String(x)});
+   el.push({n,notes})}
+  if(el.length)out.push({cls:name.replace(/\s+/g,' ').trim(),mat:String(R[h-1][n1]||'Matière').trim(),el,bad})}
+ return out}
+/* Importation Excel */
+const zone=document.createElement('div');zone.id='xl';
+zone.innerHTML='<button class="btn" id="xb">Importer mon fichier Excel</button><input type="file" id="xf" accept=".xlsx,.xls,.xlsm" hidden><div id="xp"></div>';
+$('cb').appendChild(zone);zone.style.cssText='flex:1 1 100%';
+let XC=[];
+$('xb').onclick=()=>$('xf').click();
+const lib=()=>new Promise((ok,ko)=>{if(window.XLSX)return ok();const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';t.onload=ok;t.onerror=()=>{t.remove();ko()};document.head.appendChild(t)});
+$('xf').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
+ if(Number(S.scale)!==20){alert('Ce fichier est noté sur 20. Choisissez le barème 20 avant d’importer.');return}
+ try{await lib()}catch(x){alert('Connexion internet nécessaire pour lire le fichier Excel.');return}
+ try{XC=lireClasses(XLSX.read(await f.arrayBuffer(),{type:'array'}))}catch(x){alert('Impossible de lire ce fichier Excel.');return}
+ if(!XC.length){alert('Aucune classe trouvée. Il faut les colonnes « NOMS&PRENOMS », « 1 è Note », « 2 è Note » et « Compo/20 ».');return}
+ $('xp').innerHTML='<p><b>Cochez les classes à importer</b></p>'+XC.map((c,i)=>`<label style="display:block;padding:6px 0"><input type="checkbox" data-c="${i}" checked style="width:auto;min-height:0"> ${e(c.cls)} : ${c.el.length} élèves, ${e(c.mat)}, ${c.el.filter(x=>x.notes.some(v=>v!=='')).length} avec notes</label> <label>Coefficient <input type="number" min="0.5" step="0.5" value="1" data-k="${i}" style="width:90px"></label>`).join('')+'<p><button class="btn" id="xok">Importer</button> <button class="btn s" id="xno">Annuler</button></p>';
+ $('xno').onclick=()=>$('xp').innerHTML='';$('xok').onclick=importer};
+function importer(){keep();let nid=Math.max(...S.classes.map(c=>c.nid||1));const skip=[],bad=[];let nb=0,first=-1;
+ const vide=c=>!c.students.length&&!c.subjects.length;
+ XC.forEach((c,i)=>{if(!document.querySelector(`[data-c="${i}"]`).checked)return;
+  if(S.classes.some(o=>o.cls===c.cls&&o.students.length)){skip.push(c.cls);return}
+  const su={id:nid++,n:c.mat,c:num(document.querySelector(`[data-k="${i}"]`).value)||1,t:''},notes={[su.id]:{}};
+  const students=c.el.map(x=>{const id=nid++;notes[su.id][id]=[x.notes[0],x.notes[1],'',x.notes[2]];return{id,n:x.n,s:''}});
+  if(first<0)first=S.classes.length;S.classes.push({cls:c.cls,teacher:S.teacher,subjects:[su],students,notes,prev:{},nid});nb++;bad.push(...c.bad)});
+ if(!nb){alert(skip.length?'Ces classes existent déjà, rien n’a été modifié : '+skip.join(', '):'Aucune classe cochée.');return}
+ if(vide(S.classes[0])){S.classes.shift();first--}
+ S.classes.forEach(c=>c.nid=nid);
+ alert(nb+' classe(s) importée(s).'+(skip.length?'\nDéjà présentes, non modifiées : '+skip.join(', '):'')+(bad.length?'\nNotes illisibles laissées vides ('+bad.length+') : '+bad.slice(0,8).join(' ; '):''));
+ S.ci=first;Object.assign(S,S.classes[first]);save();location.reload()}
+/* Sexe modifiable après importation */
+drawStu=function(){$('stl').innerHTML='<table class="l">'+S.students.map((s,i)=>`<tr><td>${i+1}</td><td>${e(s.n)}</td><td><select onchange="setSexe(${s.id},this.value)">${['','F','M'].map(v=>`<option value="${v}" ${s.s===v?'selected':''}>${v||'Sexe'}</option>`).join('')}</select></td><td style="text-align:right"><button class="btn x" onclick="delStu(${s.id})">✕</button></td></tr>`).join('')+'</table>'};
+function setSexe(id,v){S.students.find(s=>s.id===id).s=v;save()}
+drawStu();
 </script></body></html>
