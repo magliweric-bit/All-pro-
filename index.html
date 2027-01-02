@@ -518,11 +518,11 @@ nav button:hover{background:transparent}
 @keyframes show{10%,80%{opacity:1}}
 #art{display:block;width:100%;max-width:320px;margin:14px auto -20px}
 #art *{transform-box:fill-box;transform-origin:center}
-.fl{animation:float 4s ease-in-out infinite}.f2{animation-delay:-1.3s}.f3{animation-delay:-2.6s}
-.gr{animation:gr 3.6s ease-in-out infinite;transform-origin:bottom!important}
-.ln{stroke-dasharray:160;animation:draw 3.6s ease-in-out infinite}
-.st{animation:stamp 3.6s infinite}
-.orb{animation:dash 2s linear infinite}
+#art .fl{animation:float 4s ease-in-out infinite}#art .f2{animation-delay:-1.3s}#art .f3{animation-delay:-2.6s}
+#art .gr{animation:gr 3.6s ease-in-out infinite;transform-origin:bottom!important}
+#art .ln{stroke-dasharray:160;animation:draw 3.6s ease-in-out infinite}
+#art .st{animation:stamp 3.6s infinite}
+#art .orb{animation:dash 2s linear infinite}
 @keyframes float{50%{transform:translateY(-12px) rotate(5deg)}}
 @keyframes gr{0%,100%{transform:scaleY(.15)}35%,85%{transform:scaleY(1)}}
 @keyframes draw{0%{stroke-dashoffset:160}50%,90%{stroke-dashoffset:0}100%{stroke-dashoffset:-160}}
