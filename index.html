@@ -91,8 +91,22 @@ html.dark body{background:#0f1a14}html.dark #cb{background:#17261e}
 .bul>.ts{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;z-index:2}
 .ts span{transform:rotate(-25deg);font:900 130px Arial,sans-serif;white-space:nowrap;color:#c62828;opacity:.2}
 </style>
+<style id="notesfix">
+/* grille de notes stable */
+html body main #s3.on{animation:nfade .3s both!important}html body main #s3.on>*{animation:none!important}html body main #s3:after{display:none}
+@keyframes nfade{from{opacity:0}}
+#nt div{overscroll-behavior-x:contain}
+#nt table{table-layout:fixed;width:100%;min-width:624px}
+#nt th{width:66px}#nt th:first-child{width:124px}#nt th:nth-child(6),#nt th:nth-child(7){width:48px}#nt th:nth-child(8){width:132px;overflow:hidden}
+#nt td:first-child,#nt th:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:6px 0 8px -6px #4a122640;overflow-wrap:anywhere}
+html.dark #nt td:first-child,html.dark #nt th:first-child{background:#231e21}
+#nt td{white-space:nowrap}#nt td:first-child{white-space:normal}#nt td:last-child{font-size:11px;overflow:hidden}
+#nt tr:hover{box-shadow:none!important}
+@media(max-width:700px){body:has(#s3 input:focus) #nav,body:has(#s3 input:focus) #rb,body:has(#s3 input:focus) #rbo,body:has(#s3 input:focus) #up{display:none!important}}
+</style>
 </head><body>
 <header><button id="th" onclick="theme()" aria-label="Thème">🌙</button><h1>Mon Prof</h1><p>Créez vos bulletins de notes et le classement de votre classe en quelques minutes : renseignez les informations, saisissez les notes, puis téléchargez les PDF.</p></header>
+
 <div id="tw" aria-hidden="true"><span>SITE TEST</span></div>
 <div id="tn" role="note"><strong>SITE TEST</strong>Cette plateforme est pour l'instant une version d'essai, proposée aux établissements pour la découvrir. Pour obtenir le site complet, contactez-moi.<br><a href="https://wa.me/22893808038?text=Bonjour%2C%20je%20souhaite%20obtenir%20le%20site%20complet%20Mon%20Prof." target="_blank" rel="noopener">Me contacter sur WhatsApp : +228 93808038</a></div>
 
@@ -151,13 +165,13 @@ html.dark body{background:#0f1a14}html.dark #cb{background:#17261e}
 </main>
 <footer><a class="wa" href="https://wa.me/22893808038" target="_blank" rel="noopener">Contact WhatsApp : +228 93808038</a></footer>
 
-<script>
+<script type="text/mp">
 const PAL=[["#2f6f4f","#e3f1e9"],["#1f4e8c","#e4edf9"],["#8a2b3d","#f8e6ea"],["#6a3d9a","#efe6f8"],["#b5651d","#fbeedd"],["#0f766e","#dff3f1"],["#374151","#e8eaee"],["#a3841f","#f7f0d4"],["#be185d","#fce7f1"],["#3f6212","#ecf4d9"],["#0b2a5b","#e2e8f5"],["#7b1e3a","#f7e5ea"],["#c2410c","#ffedd9"],["#0369a1","#e0f2fe"],["#111111","#ececec"],["#5b2a86","#f1e6f9"]];
 const $=id=>document.getElementById(id);
 const e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S={school:'',motto:'',contact:'',cls:'',teacher:'',period:'1er Trimestre',year:'',scale:20,logo:'',model:0,subjects:[],students:[],notes:{},nid:1};
-try{const d=JSON.parse(localStorage.getItem('monprof')||'null');if(d)S=Object.assign(S,d)}catch(x){}
-const save=()=>{try{localStorage.setItem('monprof',JSON.stringify(S))}catch(x){}};
+if(window.__data)S=Object.assign(S,window.__data);
+const save=()=>Store.save(S);
 const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n};
 const r2=x=>Math.round(x*100)/100;
 const fmt=x=>x==null?'':String(r2(x)).replace('.',',');
@@ -343,17 +357,17 @@ const snap=()=>Object.fromEntries(CK.map(k=>[k,S[k]]));
 if(!S.classes||!S.classes.length){S.classes=[snap()];S.ci=0}
 function keep(){S.classes[S.ci]=snap()}
 function drawCl(){keep();$('cl').innerHTML=S.classes.map((c,i)=>`<option value="${i}">${e(c.cls||'Classe '+(i+1))} (${c.students.length} élèves)</option>`).join('');$('cl').value=S.ci}
-function openClass(i){S.ci=i;Object.assign(S,S.classes[i]);save();location.reload()}
+function openClass(i){S.ci=i;Object.assign(S,S.classes[i]);save().then(()=>location.reload())}
 function swClass(i){keep();openClass(i)}
 function newClass(){const n=(prompt('Nom de la nouvelle classe (ex. : 5ème)')||'').trim();if(!n)return;keep();
  const copy=S.subjects.length&&confirm('Reprendre les mêmes matières et coefficients ?');
  S.classes.push({cls:n,teacher:S.teacher,subjects:copy?S.subjects.map(x=>({...x})):[],students:[],notes:{},prev:{},nid:S.nid});openClass(S.classes.length-1)}
-function delClass(){if(S.classes.length<2){alert('Il doit rester au moins une classe.');return}if(!confirm('Supprimer la classe « '+(S.cls||'')+' », ses élèves et ses notes ?'))return;S.classes.splice(S.ci,1);openClass(0)}
-function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.students||!d.subjects)throw 0;if(!confirm('Remplacer le travail actuel par celui du fichier ?'))return;S=Object.assign(S,{classes:null,ci:0},d);save();location.reload()}catch(x){alert('Fichier de sauvegarde invalide.')}};r.readAsText(f)}
+function delClass(){if(S.classes.length<2){alert('Il doit rester au moins une classe.');return}if(!confirm('Supprimer la classe « '+(S.cls||'')+' », ses élèves et ses notes ?'))return;Store.backup(S,'Avant suppression de '+(S.cls||'la classe'));S.classes.splice(S.ci,1);openClass(0)}
+function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.students||!d.subjects)throw 0;if(!confirm('Remplacer le travail actuel par celui du fichier ?'))return;keep();Store.backup(S,'Avant ouverture d’un fichier');S=Object.assign(S,{classes:null,ci:0},d);save().then(()=>location.reload())}catch(x){alert('Fichier de sauvegarde invalide.')}};r.readAsText(f)}
 ['cls'].forEach(k=>$(k).addEventListener('input',drawCl));
 $('nav').addEventListener('click',drawCl);
 drawStu();drawSub();go(0);drawCl();
-</script><script>
+</script><script type="text/mp">
 /* Moyennes des périodes précédentes et moyenne annuelle */
 if(!S.prev)S.prev={};
 const nP=()=>S.period==='3e Trimestre'?2:S.period==='2e Semestre'?1:0;
@@ -376,7 +390,7 @@ $('nt').addEventListener('input',livePrev);
 const go0=go;go=function(i){go0(i);if(i===4)drawPrev()};
 [...$('nav').children].forEach((b,i)=>b.onclick=()=>{go(i);drawCl()});
 $('period').addEventListener('input',drawPrev);
-</script><script>
+</script><script type="text/mp">
 /* Lecture du classeur : une feuille = une classe */
 function lireClasses(wb){const out=[];
  for(const name of wb.SheetNames){const R=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null});
@@ -415,23 +429,12 @@ function importer(){keep();let nid=Math.max(...S.classes.map(c=>c.nid||1));const
  if(vide(S.classes[0])){S.classes.shift();first--}
  S.classes.forEach(c=>c.nid=nid);
  alert(nb+' classe(s) importée(s).'+(skip.length?'\nDéjà présentes, non modifiées : '+skip.join(', '):'')+(bad.length?'\nNotes illisibles laissées vides ('+bad.length+') : '+bad.slice(0,8).join(' ; '):''));
- S.ci=first;Object.assign(S,S.classes[first]);save();location.reload()}
+ S.ci=first;Object.assign(S,S.classes[first]);save().then(()=>location.reload())}
 /* Sexe modifiable après importation */
 drawStu=function(){$('stl').innerHTML='<table class="l">'+S.students.map((s,i)=>`<tr><td>${i+1}</td><td>${e(s.n)}</td><td><select onchange="setSexe(${s.id},this.value)">${['','F','M'].map(v=>`<option value="${v}" ${s.s===v?'selected':''}>${v||'Sexe'}</option>`).join('')}</select></td><td style="text-align:right"><button class="btn x" onclick="delStu(${s.id})">✕</button></td></tr>`).join('')+'</table>'};
 function setSexe(id,v){S.students.find(s=>s.id===id).s=v;save()}
 drawStu();
-</script><script>
-/* SITE TEST : aperçu et PDF */
-const stamp=h=>{const i=h.lastIndexOf('</div>');return h.slice(0,i)+'<div class="ts"><span>SITE TEST</span></div>'+h.slice(i)};
-const bulT=bulletin;bulletin=function(x,n){return stamp(bulT(x,n))};
-const rankT=rankPage;rankPage=function(){return stamp(rankT())};
-const finT=finish;finish=function(p,name){
- for(let i=1;i<=p.getNumberOfPages();i++){p.setPage(i);const W=p.internal.pageSize.getWidth(),H0=p.internal.pageSize.getHeight();
-  p.saveGraphicsState();p.setGState(new p.GState({opacity:.2}));p.setFont('helvetica','bold');p.setTextColor(198,40,40);
-  p.setFontSize(W>250?110:90);const w=p.getTextWidth('SITE TEST'),a=35*Math.PI/180;
-  p.text('SITE TEST',W/2-Math.cos(a)*w/2,H0/2+Math.sin(a)*w/2,{angle:35});p.restoreGraphicsState();
-  p.setFont('helvetica','bold');p.setFontSize(9);p.setTextColor(198,40,40);p.text("SITE TEST - Document d'essai",W/2,H0-3,{align:'center'})}
- return finT(p,name)};
+</script><script type="text/mp">
 preview();
 </script>
 <style id="motion">
@@ -480,7 +483,7 @@ nav button:hover{transform:translateX(4px)}}
 @keyframes grow{from{transform:scaleY(0)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
-<script>
+<script type="text/mp">
 (()=>{const d=document.getElementById('dash');if(!d||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
 const count=()=>d.querySelectorAll('.kpi b').forEach(el=>{if(el.dataset.c)return;el.dataset.c=1;
 const txt=el.textContent,m=txt.match(/^(\d+(?:[.,]\d+)?)(%?)$/);if(!m)return;
@@ -528,7 +531,7 @@ nav button:hover{background:transparent}
 @media(min-width:760px){#art{position:absolute;right:20px;bottom:6px;width:300px;margin:0}header{min-height:270px}header h1,header p{max-width:calc(100% - 320px)}}
 @media(prefers-reduced-motion:reduce){#boot,#relay{display:none}}
 </style>
-<script>
+<script type="text/mp">
 (()=>{const R='<span class="run"><s></s><s></s><s></s><s></s><b></b></span>',nav=document.getElementById('nav'),hd=document.querySelector('header');
 document.body.insertAdjacentHTML('beforeend','<div id="boot" aria-hidden="true">'+R+'</div><div id="relay" aria-hidden="true">'+R+'</div>');
 const relay=document.getElementById('relay');
@@ -588,7 +591,7 @@ input:hover,select:hover,textarea:hover,table.l tr:hover{box-shadow:0 0 0 3px #7
 #cur{width:8px;height:8px;background:#e3a23c}#ring{width:34px;height:34px;border:2px solid #7b1e3a;transition:transform .12s ease-out,width .2s,height .2s}#ring.big{width:52px;height:52px}
 @media(pointer:fine){#cur,#ring{display:block}}
 </style>
-<script>
+<script type="text/mp">
 (()=>{const $q=s=>document.querySelectorAll(s),B=document.body,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 B.insertAdjacentHTML('beforeend','<div id="dm"></div><button class="fab" id="dd" aria-expanded="false">Étapes ▾</button><button class="fab" id="up" aria-label="Retour en haut">↑</button><div id="cur"></div><div id="ring"></div>');
 const id=i=>document.getElementById(i),dm=id('dm'),dd=id('dd'),up=id('up'),cur=id('cur'),ring=id('ring');
@@ -636,7 +639,7 @@ header h1{font-weight:800;letter-spacing:-.02em}h2{font-weight:800;letter-spacin
 @keyframes aDraw{from{stroke-dashoffset:300}}
 @keyframes aWave{50%{transform:skewY(9deg) scaleX(.9)}}
 </style>
-<script>
+<script type="text/mp">
 (()=>{const art=document.getElementById('art'),nav=document.getElementById('nav');if(!art)return;
 const W='#7b1e3a',A='#e3a23c',G='#e9dcd8',d=i=>`style="animation-delay:${i*.14}s"`;
 const R=(x,y,w,h,f,r=8,c='',i=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" class="${c}" ${d(i)}/>`;
@@ -676,7 +679,7 @@ body.inner header h1{font-size:22px}body.inner #art{max-width:170px;margin:4px a
 @media(min-width:760px){body.inner header{min-height:150px;padding-top:56px}body.inner #art{max-width:180px;margin:0}}
 @media(prefers-reduced-motion:reduce){main section.on{animation:none}}
 </style>
-<script>
+<script type="text/mp">
 (()=>{const nav=document.getElementById('nav'),hd=document.querySelector('header');
 hd.parentNode.insertBefore(nav,hd);
 const idx=()=>[...nav.querySelectorAll('button')].findIndex(b=>b.classList.contains('on'));
@@ -718,7 +721,7 @@ body{padding-bottom:190px!important}
 <div id="rbn" role="note"><button id="rbx" aria-label="Fermer l’aide">×</button><div id="rbt" aria-live="polite"></div></div>
 </div>
 <button id="rbo" aria-label="Afficher l’aide du robot" hidden></button>
-<script>
+<script type="text/mp">
 (()=>{const H=[
 ['Bienvenue !',['Choisissez ou créez votre classe.','Suivez « Prochaine étape » pour avancer.','Pensez à « Enregistrer mon travail ».']],
 ['La classe',['Écrivez le nom de l’établissement et la classe.','Indiquez la période, l’année et le barème.','La devise, le contact et le logo sont facultatifs.']],
@@ -754,7 +757,7 @@ new MutationObserver(show).observe(nav,{subtree:true,attributes:true,attributeFi
 @keyframes rbin{from{opacity:0;transform:translateY(60px) scale(.4)}}
 @media(prefers-reduced-motion:reduce){#boot{display:none!important}}
 </style>
-<script>
+<script type="text/mp">
 (()=>{const $=i=>document.getElementById(i),rb=$('rb'),bot=$('rbm'),boot=$('boot');
 if(boot){const c=bot.cloneNode(true);c.removeAttribute('id');boot.insertAdjacentHTML('afterbegin','<p>Bonjour, je vous guide !</p>');boot.prepend(c)}
 /* styles de bulletin */
@@ -811,7 +814,7 @@ html body nav button{flex:1 1 0!important;font-size:10px;padding:7px 0!important
 #logo2{display:none}
 #rb,#rbo{bottom:96px!important}#up{bottom:96px!important}#toast{bottom:100px}}
 </style>
-<script>
+<script type="text/mp">
 (()=>{const $=i=>document.getElementById(i),nav=$('nav');
 const ic=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const cap='<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5M22 9v6"/>';
@@ -871,7 +874,7 @@ html body #qi{background:rgb(255 255 255/var(--ga))}html.dark body #qi{backgroun
 #dlg .wab{display:block;text-align:center;background:#1f8f4e;color:#fff;font-weight:800;text-decoration:none;border-radius:99px;padding:13px}
 @media(prefers-reduced-motion:reduce){#dlg[open]{animation:none}}
 </style>
-<script>
+<script type="text/mp">
 (()=>{const $=i=>document.getElementById(i);
 $('q').insertAdjacentHTML('beforeend','<button type="button" id="gear" aria-label="Paramètres et aide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>');
 document.body.insertAdjacentHTML('beforeend',`<dialog id="dlg" aria-labelledby="dh"><button type="button" id="dx" aria-label="Fermer">×</button><h2 id="dh">Paramètres et aide</h2>
@@ -890,5 +893,58 @@ r.oninput=()=>{apply(r.value);try{localStorage.setItem('monprof_verre',r.value)}
 $('gear').onclick=()=>d.showModal();$('dx').onclick=()=>d.close();
 d.addEventListener('click',ev=>{if(ev.target===d){const b=d.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)d.close()}});
 $('rr').onclick=()=>{d.close();$('rbo').click()}})();
+</script>
+<style id="hi">
+#saved{position:fixed;right:14px;top:84px;z-index:80;background:#1f7a45;color:#fff;border-radius:99px;padding:7px 14px;font-size:12px;font-weight:700;opacity:0;transform:translateY(-8px);transition:.3s;pointer-events:none}#saved.show{opacity:1;transform:none}
+#hist{width:min(560px,calc(100vw - 20px));max-height:86vh;padding:20px;border:1px solid #fff;border-radius:28px;background:#fff;color:#24141a;box-shadow:0 30px 60px #0006}#hist[open]{animation:dl .35s}#hist::backdrop{background:#2a0b1466}
+#hist h2{margin:0 0 6px;color:#7b1e3a;font-size:20px}#hx{float:right;width:36px;height:36px;border:0;border-radius:50%;background:#d32f2f;color:#fff;font-size:20px;cursor:pointer}
+.hv{background:#f8eef0;border-radius:18px;padding:12px 14px;margin:8px 0;font-size:13px}.hv b{display:block;font-size:14px}.hv .btn{min-height:36px!important;padding:6px 14px!important;margin:8px 6px 0 0}
+</style>
+<div id="saved" role="status">Enregistré</div>
+<dialog id="hist" aria-labelledby="hh"><button type="button" id="hx" aria-label="Fermer">×</button><h2 id="hh">Historique des versions</h2><p class="hint">Les 10 dernières versions enregistrées sur cet appareil.</p><div id="hl"></div></dialog>
+<script type="text/mp">
+(()=>{const d=$('hist'),l=$('hl');let A=[];
+const open=async()=>{l.textContent='Chargement…';d.showModal();try{A=await Store.list()}catch(x){l.textContent='Historique indisponible dans ce navigateur.';return}
+l.innerHTML=A.map((b,i)=>{const x=b.data;return '<div class="hv"><b>'+e(b.label)+'</b>'+new Date(b.t).toLocaleString('fr-FR')+'<br>'+(x.students||[]).length+' élèves, '+(x.subjects||[]).length+' matières, '+(x.classes||[]).length+' classe(s)<br><button type="button" class="btn" data-r="'+i+'">Restaurer cette version</button></div>'}).join('')||'<p>Aucune version pour le moment. Elles se créent après 30 secondes sans modification, ou quand vous quittez la page.</p>'};
+l.onclick=async ev=>{const b=ev.target.closest('[data-r]');if(!b||!confirm('Remplacer le travail actuel par cette version ?'))return;const v=A[b.dataset.r].data;keep();await Store.backup(S,'Avant restauration');Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]});await save();location.reload()};
+$('hx').onclick=()=>d.close();
+const btn=()=>{const b=document.createElement('button');b.type='button';b.className='btn s';b.textContent='Historique';b.onclick=()=>{$('dlg').close();open()};return b};
+$('cb').appendChild(btn());$('rr').after(' ',btn())})();
+</script>
+<script type="text/mp">
+/* SITE TEST : aperçu et PDF */
+const stamp=h=>{const i=h.lastIndexOf('</div>');return h.slice(0,i)+'<div class="ts"><span>SITE TEST</span></div>'+h.slice(i)};
+const bulT=bulletin;bulletin=function(x,n){return stamp(bulT(x,n))};
+const rankT=rankPage;rankPage=function(){return stamp(rankT())};
+const finT=finish;finish=function(p,name){
+ for(let i=1;i<=p.getNumberOfPages();i++){p.setPage(i);const W=p.internal.pageSize.getWidth(),H0=p.internal.pageSize.getHeight();
+  p.saveGraphicsState();p.setGState(new p.GState({opacity:.2}));p.setFont('helvetica','bold');p.setTextColor(198,40,40);
+  p.setFontSize(W>250?110:90);const w=p.getTextWidth('SITE TEST'),a=35*Math.PI/180;
+  p.text('SITE TEST',W/2-Math.cos(a)*w/2,H0/2+Math.sin(a)*w/2,{angle:35});p.restoreGraphicsState();
+  p.setFont('helvetica','bold');p.setFontSize(9);p.setTextColor(198,40,40);p.text("SITE TEST - Document d'essai",W/2,H0-3,{align:'center'})}
+ return finT(p,name)};
+preview();
+</script>
+<script>
+const Store=(()=>{let db,timer,last=Promise.resolve(),dirty=null;
+const open=()=>db||(db=new Promise((ok,ko)=>{const r=indexedDB.open('monprof_db',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('state'))d.createObjectStore('state',{keyPath:'k'});if(!d.objectStoreNames.contains('backups'))d.createObjectStore('backups',{keyPath:'id',autoIncrement:true}).createIndex('t','t')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);r.onblocked=()=>ko(new Error('bloqué'))}));
+const tx=async(n,m,f)=>{const d=await open();return new Promise((ok,ko)=>{const t=d.transaction(n,m),r=f(t.objectStore(n));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)})};
+const list=async()=>((await tx('backups','readonly',s=>s.getAll()))||[]).sort((a,b)=>b.t-a.t);
+const backup=(S,label)=>{const data=JSON.parse(JSON.stringify(S));dirty=null;clearTimeout(timer);
+const job=tx('backups','readwrite',s=>s.add({data,t:Date.now(),label})).then(list).then(a=>a.length>10&&tx('backups','readwrite',s=>{a.slice(10).forEach(b=>s.delete(b.id))})).catch(()=>{});
+last=Promise.all([last,job]);return job};
+const auto=()=>{if(dirty)backup(dirty,(dirty.cls||'Sans nom')+' (automatique)')};
+const badge=()=>{const b=document.getElementById('saved');if(!b)return;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),1500)};
+const save=S=>{S._t=Date.now();let local=true;const copy=JSON.parse(JSON.stringify(S));
+try{localStorage.setItem('monprof',JSON.stringify(copy))}catch(x){local=false}
+dirty=S;clearTimeout(timer);timer=setTimeout(auto,30000);
+const job=tx('state','readwrite',s=>s.put({k:'current',data:copy,t:copy._t})).then(badge,()=>{if(local)badge();else alert('Enregistrement impossible sur cet appareil. Utilisez « Enregistrer mon travail ».')});
+return Promise.all([last,job])};
+const load=async()=>{let a=null,b=null;try{b=JSON.parse(localStorage.getItem('monprof')||'null')}catch(x){}
+try{const r=await Promise.race([tx('state','readonly',s=>s.get('current')),new Promise((_,ko)=>setTimeout(ko,3000))]);a=r&&r.data}catch(x){}
+return a&&b?((b._t||0)>(a._t||0)?b:a):a||b};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)auto()});
+return{save,load,backup,list}})();
+Store.load().then(d=>{window.__data=d;document.querySelectorAll('script[type="text/mp"]').forEach(o=>{const n=document.createElement('script');n.textContent=o.textContent;document.body.appendChild(n)})});
 </script>
 </body></html>
